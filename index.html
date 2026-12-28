@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PNGTuber Final</title>
+    <style>
+        body {
+            background-color: #00ff00;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #stage-wrapper {
+            position: relative;
+            width: 320px;
+            height: 240px;
+            margin-bottom: 40px;
+            perspective: 600px;
+        }
+        #stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border: 6px solid #2f3542;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            background: #2f3542;
+            overflow: hidden;
+            transition: transform 0.1s ease-out;
+            cursor: pointer;
+        }
+
+        /* Анимация тряски от щелбана */
+        @keyframes bonk-shake {
+            0% { transform: translate(0, 0) rotate(0deg) scale(0.92); }
+            25% { transform: translate(-10px, 6px) rotate(-5deg) scale(0.94); }
+            50% { transform: translate(10px, -6px) rotate(5deg) scale(0.96); }
+            75% { transform: translate(-6px, -4px) rotate(-2deg) scale(0.98); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+        }
+        #stage.bonk {
+            animation: bonk-shake 0.35s ease-out;
+        }
+
+        #stars-banner {
+            position: absolute;
+            top: -52px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.5);
+            font-size: 34px;
+            letter-spacing: 4px;
+            white-space: nowrap;
+            z-index: 30;
+            pointer-events: none;
+            opacity: 0;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s;
+        }
+        #stars-banner.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 26px;
+            pointer-events: none;
+            z-index: 25;
+            animation: float-up 1.1s ease-out forwards;
+        }
+        @keyframes float-up {
+            0% { opacity: 1; transform: translateY(0) scale(0.7); }
+            100% { opacity: 0; transform: translateY(-85px) scale(1.3); }
+        }
+
+        .face-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover;
+            display: none;
+            pointer-events: none;
+        }
+        .face-layer.active { display: block; }
+
+        #controls {
+            position: fixed;
+            bottom: 65px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 10px;
+            border-radius: 15px;
+            text-align: center;
+            width: 90%;
+            max-width: 380px;
+            z-index: 99;
+        }
+        #controls.hidden { display: none; }
+        .btn-row { display: flex; gap: 8px; }
+        button {
+            padding: 10px 12px;
+            font-size: 14px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+        }
+        #start-btn { background: #ff4757; flex: 2; }
+        #hide-btn { background: #57606f; flex: 1; }
+        #subtitles { margin-top: 6px; font-size: 12px; color: #dfe4ea; }
+        #debug-emo { margin-top: 3px; font-size: 11px; color: #2ed573; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="stage-wrapper">
+        <div id="stars-banner">⭐⭐⭐⭐⭐</div>
+
+        <div id="stage">
+            <img id="img-обычное" class="face-layer active" src="обычное.png">
+            <img id="img-моргание" class="face-layer" src="моргание.png">
+            <img id="img-погладить" class="face-layer" src="погладить.png">
+            <img id="img-щелбан" class="face-layer" src="щелбан.png">
+            <img id="img-омежка" class="face-layer" src="омежка.png">
+            <img id="img-дылда" class="face-layer" src="дылда.png">
+            <img id="img-чмо" class="face-layer" src="чмо.png">
+            <img id="img-хитрый" class="face-layer" src="хитрый.png">
+            <img id="img-раздраженный" class="face-layer" src="раздраженный.png">
+            <img id="img-веселый" class="face-layer" src="веселый.png">
+            <img id="img-восторженный" class="face-layer" src="восторженный.png">
+            <img id="img-усталый" class="face-layer" src="усталый.png">
+            <img id="img-замешательство" class="face-layer" src="замешательство.png">
+            <img id="img-отвращение" class="face-layer" src="отвращение.png">
+            <img id="img-испуг" class="face-layer" src="испуг.png">
+            <img id="img-гнев" class="face-layer" src="гнев.png">
+            <img id="img-смущение" class="face-layer" src="смущение.png">
+            <img id="img-шок" class="face-layer" src="шок.png">
+            <img id="img-растерянность" class="face-layer" src="растерянность.png">
+            <img id="img-exe1" class="face-layer" src="exe1.png">
+            <img id="img-exe2" class="face-layer" src="exe2.png">
+            <img id="img-exe3" class="face-layer" src="exe3.png">
+            <img id="img-exe4" class="face-layer" src="exe4.png">
+            <img id="img-милое1" class="face-layer" src="милое1.png">
+            <img id="img-милое2" class="face-layer" src="милое2.png">
+            <img id="img-звезда1" class="face-layer" src="звезда1.png">
+            <img id="img-звезда5" class="face-layer" src="звезда5.png">
+            <img id="img-глитч" class="face-layer" src="глитч.png">
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="btn-row">
+            <button id="start-btn" onclick="startListening()">Включить микрофон</button>
+            <button id="hide-btn" onclick="toggleControls(false)">Спрятать</button>
+        </div>
+        <div id="subtitles">Готов! Скажи «пять звёзд» или «одна звезда»</div>
+        <div id="debug-emo"></div>
+    </div>
+
+    <script>
+        const wrapper = document.getElementById('stage-wrapper');
+        const stage = document.getElementById('stage');
+        const starsBanner = document.getElementById('stars-banner');
+        const controls = document.getElementById('controls');
+        const subtitles = document.getElementById('subtitles');
+        const debugEmo = document.getElementById('debug-emo');
+        const startBtn = document.getElementById('start-btn');
+
+        function toggleControls(show) {
+            controls.classList.toggle('hidden', !show);
+        }
+
+        const norm = (str) => str.toLowerCase().replace(/ё/g, 'е').trim();
+
+        const emotions = [
+            { 
+                name: 'звезда1', 
+                words: [
+                    'одна звезда', 'одну звезду', 'одной звезды', 'одной звезде', 'одной звездой',
+                    'одна звездочка', 'одну звездочку', 'одной звездочки',
+                    '1 звезда', '1 звезду', '1 звезды', '1 звездочка', '1 звездочку'
+                ] 
+            },
+            { 
+                name: 'звезда5', 
+                words: [
+                    'пять звезд', 'пяти звезд', 'пятью звездами', 'пяти звездам', 'о пяти звездах',
+                    'пять звездочек', 'пяти звездочек',
+                    '5 звезд', '5 звездочек', '5 звезды'
+                ] 
+            },
+            { name: 'омежка', words: ['омежка', 'омежку', 'омежки', 'омега'] },
+            { name: 'дылда', words: ['дылда', 'дылду', 'дылды', 'дылдой'] },
+            { name: 'чмо', words: ['чмо', 'чмоня', 'чмошник', 'чмошница'] },
+            { name: 'exe1', words: ['гандон', 'гондон', 'г*****'] },
+            { name: 'exe2', words: ['пидорас', 'пидарас', 'п******'] },
+            { name: 'exe3', words: ['пузо', 'пуза'] },
+            { name: 'exe4', words: ['гей', 'геи', 'геем'] },
+            { name: 'милое1', words: ['мэгги', 'мегги', 'мэги', 'меги'] },
+            { name: 'милое2', words: ['арсенал'] },
+            { name: 'хитрый', words: ['ага', 'угу', 'посмотрим', 'ну да', 'конечно', 'легко', 'изи', 'секрет', 'план', 'хитро', 'гений', 'хех', 'я так и знала', 'я так и знал', 'подвох', 'короче', 'кстати', 'знаешь', 'типа'] },
+            { name: 'раздраженный', words: ['заколебал', 'бесишь', 'бесит', 'бесите', 'достал', 'достала', 'достали', 'отстань', 'кринж', 'бред', 'мда', 'тупо', 'надоел', 'надоела', 'надоели', 'задолбал', 'задолбала', 'боже', 'господи', 'нет', 'неа', 'никогда'] },
+            { name: 'восторженный', words: ['ого', 'вау', 'офигеть', 'ура', 'супер', 'обожаю', 'восторг', 'победа', 'кайф', 'обалдеть', 'шикарно', 'огонь', 'топ', 'лучший', 'лучшая', 'невероятно'] },
+            { name: 'усталый', words: ['заколебали', 'блин', 'устала', 'устал', 'спать', 'лень', 'скучно', 'тяжело', 'не могу', 'сил нет', 'умираю', 'выгорела', 'выгорел', 'ох уж', 'эх', 'ну вот'] },
+            { name: 'замешательство', words: ['в смысле', 'не понял', 'не поняла', 'что', 'подожди', 'погоди', 'стоп', 'странно', 'хм', 'эм', 'запуталась', 'запутался', 'как это', 'не знаю', 'почему', 'зачем', 'кто', 'где', 'когда'] },
+            { name: 'отвращение', words: ['фу', 'бе', 'не прикольно', 'мерзость', 'мерзко', 'гадость', 'противно', 'тошнит', 'отвратительно', 'воняет', 'жесть', 'фигня', 'отстой'] },
+            { name: 'испуг', words: ['еперный', 'ебать', 'пиздец', 'страшно', 'боюсь', 'испугалась', 'испугался', 'паника', 'помогите', 'спасите', 'жутко', 'скример', 'мама', 'мамочки', 'ужас', 'е****', 'п*****'] },
+            { name: 'гнев', words: ['блять', 'бля', 'не ври', 'ненавижу', 'злюсь', 'дурак', 'дура', 'тварь', 'сука', 'нахуй', 'похуй', 'мразь', 'урод', 'дебил', 'сволочь', 'черт', 'б****', 'с***'] },
+            { name: 'смущение', words: ['мило', 'классно', 'ух ты', 'спасибо', 'благодарю', 'приятно', 'смущаешь', 'ой да ладно', 'прекрати', 'милашка', 'прелесть', 'красавчик', 'красотка'] },
+            { name: 'шок', words: ['чего', 'как', 'оу', 'правда', 'серьезно', 'ничего себе', 'шок', 'не может быть', 'как так', 'да ладно', 'офигеть можно', 'вот это да', 'разве', 'неужели'] },
+            { name: 'растерянность', words: ['ох', 'ой', 'ай', 'упс', 'блинчики', 'вот блин', 'ой-ой', 'потерялась', 'потерялся', 'забыла', 'забыл', 'куда'] },
+            { name: 'веселый', words: ['да', 'круто', 'о', 'хаха', 'ахаха', 'хихи', 'смешно', 'прикол', 'лол', 'кек', 'забавно', 'ржака', 'угар', 'весело', 'класс', 'вообще'] }
+        ];
+
+        let resetTimer, glitchTimer;
+        let currentEmo = 'обычное';
+
+        function setLayer(layerName) {
+            document.querySelectorAll('.face-layer').forEach(img => img.classList.remove('active'));
+            const target = document.getElementById('img-' + layerName);
+            if (target) target.classList.add('active');
+        }
+
+        function spawnEffect(x, y, emoji) {
+            const el = document.createElement('div');
+            el.className = 'heart';
+            el.innerText = emoji;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            wrapper.appendChild(el);
+            setTimeout(() => el.remove(), 1100);
+        }
+
+        let isTouching = false;
+        let hasDragged = false;
+        let lastHeartTime = 0;
+        // Счётчик быстрых тапов для щелбана
+        let tapCount = 0;
+        let lastTapTime = 0;
+
+        function triggerBonk(relX, relY) {
+            clearTimeout(resetTimer);
+            clearTimeout(glitchTimer);
+            starsBanner.classList.remove('show');
+            currentEmo = 'щелбан';
+            setLayer('щелбан');
+            debugEmo.innerText = "Режим: Щелбан! 💢";
+
+            // Перезапуск тряски при каждом новом ударе
+            stage.classList.remove('bonk');
+            void stage.offsetWidth;
+            stage.classList.add('bonk');
+
+            spawnEffect(relX - 12, relY - 20, '💢');
+
+            resetTimer = setTimeout(() => {
+                stage.classList.remove('bonk');
+                currentEmo = 'обычное';
+                setLayer('обычное');
+                debugEmo.innerText = "";
+            }, 1800);
+        }
+
+        function handleTouchMove(clientX, clientY) {
+            const rect = stage.getBoundingClientRect();
+            const relX = clientX - rect.left;
+            const relY = clientY - rect.top;
+            const normX = Math.max(-1, Math.min(1, (relX - rect.width / 2) / (rect.width / 2)));
+            const normY = Math.max(-1, Math.min(1, (relY - rect.height / 2) / (rect.height / 2)));
+            const rotY = normX * 7;
+            const rotX = -normY * 7;
+
+            stage.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(0.96)`;
+            starsBanner.classList.remove('show');
+            currentEmo = 'погладить';
+            setLayer('погладить');
+            debugEmo.innerText = "Режим: Гладим пальчиком 💖";
+
+            const now = Date.now();
+            if (now - lastHeartTime > 180) {
+                spawnEffect(relX - 10, relY - 20, Math.random() > 0.3 ? '💖' : '✨');
+                lastHeartTime = now;
+            }
+        }
+
+        stage.addEventListener('touchstart', () => {
+            isTouching = true;
+            hasDragged = false;
+        });
+
+        stage.addEventListener('touchmove', (e) => {
+            if (!isTouching) return;
+            hasDragged = true;
+            tapCount = 0; // если начали гладить, сбрасываем счётчик щелбанов
+            clearTimeout(resetTimer);
+            clearTimeout(glitchTimer);
+            const touch = e.touches.item(0);
+            handleTouchMove(touch.clientX, touch.clientY);
+        });
+
+        stage.addEventListener('touchend', (e) => {
+            isTouching = false;
+            stage.style.transform = '';
+
+            if (!hasDragged) {
+                const now = Date.now();
+                if (now - lastTapTime < 450) {
+                    tapCount++;
+                } else {
+                    tapCount = 1;
+                }
+                lastTapTime = now;
+
+                // Если 3 и более быстрых тапа подряд — срабатывает щелбан
+                if (tapCount >= 3) {
+                    const rect = stage.getBoundingClientRect();
+                    const touch = e.changedTouches.item(0);
+                    const relX = touch ? (touch.clientX - rect.left) : rect.width / 2;
+                    const relY = touch ? (touch.clientY - rect.top) : rect.height / 2;
+                    triggerBonk(relX, relY);
+                } else {
+                    toggleControls(true);
+                }
+            } else {
+                currentEmo = 'обычное';
+                setLayer('обычное');
+                debugEmo.innerText = "";
+            }
+        });
+
+        function showFace(emoName) {
+            if (isTouching) return;
+            clearTimeout(resetTimer);
+            clearTimeout(glitchTimer);
+            starsBanner.classList.remove('show');
+
+            if (emoName === 'звезда1') {
+                currentEmo = 'глитч';
+                setLayer('глитч');
+                debugEmo.innerText = "Сбой эфира: глитч -> звезда1";
+                glitchTimer = setTimeout(() => {
+                    currentEmo = 'звезда1';
+                    setLayer('звезда1');
+                    debugEmo.innerText = "Эмоция: звезда1";
+                    resetTimer = setTimeout(() => {
+                        currentEmo = 'обычное';
+                        setLayer('обычное');
+                        debugEmo.innerText = "";
+                    }, 2500);
+                }, 400);
+                return;
+            }
+
+            currentEmo = emoName;
+            setLayer(emoName);
+            debugEmo.innerText = "Эмоция: " + emoName;
+
+            if (emoName === 'звезда5') {
+                starsBanner.innerText = '⭐⭐⭐⭐⭐';
+                starsBanner.classList.add('show');
+            }
+
+            resetTimer = setTimeout(() => {
+                currentEmo = 'обычное';
+                setLayer('обычное');
+                starsBanner.classList.remove('show');
+                debugEmo.innerText = "";
+            }, 2800);
+        }
+
+        function startBlinking() {
+            setTimeout(() => {
+                if (currentEmo === 'обычное' && !isTouching) {
+                    setLayer('моргание');
+                    setTimeout(() => {
+                        if (currentEmo === 'обычное' && !isTouching) setLayer('обычное');
+                    }, 150);
+                }
+                startBlinking();
+            }, Math.random() * 2500 + 2500);
+        }
+        startBlinking();
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            subtitles.innerText = "Открой страницу через Google Chrome!";
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ru-RU';
+            recognition.continuous = false;
+            recognition.interimResults = true;
+
+            let isListening = false;
+
+            recognition.onresult = (event) => {
+                const res = event.results.item(0).item(0);
+                const rawText = res.transcript;
+                const text = norm(rawText);
+                subtitles.innerText = "Услышала: " + text;
+
+                const spokenWords = text.replace(/[.,!?]/g, '').split(/\s+/);
+                let matchedEmo = null;
+
+                if (rawText.includes('?')) matchedEmo = 'замешательство';
+
+                for (let emo of emotions) {
+                    for (let trigger of emo.words) {
+                        const cleanTrigger = norm(trigger);
+                        if (cleanTrigger.includes(' ')) {
+                            if (text.includes(cleanTrigger)) matchedEmo = emo.name;
+                        } else {
+                            if (spokenWords.includes(cleanTrigger)) matchedEmo = emo.name;
+                        }
+                    }
+                }
+
+                if (matchedEmo) showFace(matchedEmo);
+            };
+
+            recognition.onend = () => {
+                if (isListening) {
+                    try { recognition.start(); } catch(e) {}
+                }
+            };
+
+            window.startListening = function() {
+                isListening = true;
+                try {
+                    recognition.start();
+                    startBtn.innerText = "Слушаю...";
+                    startBtn.style.background = "#2ed573";
+                } catch(e) {}
+            };
+        }
+    </script>
+</body>
+</html>
