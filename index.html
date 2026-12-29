@@ -2,9 +2,14 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>PNGTuber Final</title>
     <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
         body {
             background-color: #2f3542;
             display: flex;
@@ -12,6 +17,7 @@
             align-items: center;
             justify-content: center;
             height: 100vh;
+            height: 100dvh;
             margin: 0;
             font-family: sans-serif;
             overflow: hidden;
@@ -24,6 +30,7 @@
             height: 240px;
             margin-bottom: 40px;
             perspective: 600px;
+            transition: all 0.25s ease;
         }
         #stage {
             position: relative;
@@ -32,13 +39,37 @@
             border: 6px solid #2f3542;
             border-radius: 20px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-            background: #2f3542;
+            background: transparent;
             overflow: hidden;
             transition: transform 0.1s ease-out;
             cursor: pointer;
+            box-sizing: border-box;
         }
 
-        /* Анимация тряски от щелбана */
+        @media (orientation: landscape) {
+            #stage-wrapper {
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
+                margin-bottom: 0;
+            }
+            #stage {
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            .face-layer {
+                object-fit: contain;
+            }
+            #stars-banner {
+                top: 16px;
+                font-size: 42px;
+            }
+            #controls {
+                bottom: 15px;
+            }
+        }
+
         @keyframes bonk-shake {
             0% { transform: translate(0, 0) rotate(0deg) scale(0.92); }
             25% { transform: translate(-10px, 6px) rotate(-5deg) scale(0.94); }
@@ -91,6 +122,30 @@
         }
         .face-layer.active { display: block; }
 
+        #eye-toggle-btn {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.45);
+            color: white;
+            font-size: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            opacity: 0.35;
+            z-index: 100;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        #eye-toggle-btn:active {
+            opacity: 0.9;
+            transform: scale(0.92);
+        }
+
         #controls {
             position: fixed;
             bottom: 65px;
@@ -100,18 +155,19 @@
             border-radius: 15px;
             text-align: center;
             width: 90%;
-            max-width: 380px;
+            max-width: 400px;
             z-index: 99;
         }
         #controls.hidden { display: none; }
         .btn-row { display: flex; gap: 8px; }
         button {
             padding: 10px 12px;
-            font-size: 14px;
+            font-size: 13px;
             border: none;
             border-radius: 8px;
             color: white;
             font-weight: bold;
+            cursor: pointer;
         }
         #start-btn { background: #ff4757; flex: 2; }
         #bg-label {
@@ -119,7 +175,7 @@
             padding: 10px 12px;
             border-radius: 8px;
             font-weight: bold;
-            font-size: 14px;
+            font-size: 13px;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -132,12 +188,13 @@
             opacity: 0;
             position: absolute;
         }
-        #hide-btn { background: #57606f; flex: 1; }
+        #fs-btn { background: #ffa502; color: #1e272e; flex: 0.6; }
         #subtitles { margin-top: 6px; font-size: 12px; color: #dfe4ea; }
         #debug-emo { margin-top: 3px; font-size: 11px; color: #2ed573; font-weight: bold; }
     </style>
 </head>
 <body>
+    <button id="eye-toggle-btn" onclick="toggleControls()" title="Показать/спрятать меню">👁️</button>
 
     <div id="stage-wrapper">
         <div id="stars-banner">⭐⭐⭐⭐⭐</div>
@@ -181,7 +238,7 @@
                 🎨 Фон
                 <input type="color" id="bg-picker" value="#2f3542" oninput="setBgColor(this.value)">
             </label>
-            <button id="hide-btn" onclick="toggleControls(false)">Спрятать</button>
+            <button id="fs-btn" onclick="toggleFullScreen()" title="На весь экран">⛶</button>
         </div>
         <div id="subtitles">Готов! Скажи «пять звёзд» или «одна звезда»</div>
         <div id="debug-emo"></div>
@@ -192,12 +249,12 @@
         const stage = document.getElementById('stage');
         const starsBanner = document.getElementById('stars-banner');
         const controls = document.getElementById('controls');
+        const eyeBtn = document.getElementById('eye-toggle-btn');
         const subtitles = document.getElementById('subtitles');
         const debugEmo = document.getElementById('debug-emo');
         const startBtn = document.getElementById('start-btn');
         const bgPicker = document.getElementById('bg-picker');
 
-        // Загрузка сохранённого цвета фона
         const savedBg = localStorage.getItem('pngtuber_bg');
         if (savedBg) {
             document.body.style.backgroundColor = savedBg;
@@ -209,29 +266,25 @@
             localStorage.setItem('pngtuber_bg', color);
         }
 
-        function toggleControls(show) {
-            controls.classList.toggle('hidden', !show);
+        function toggleControls() {
+            const isHidden = controls.classList.toggle('hidden');
+            eyeBtn.innerText = isHidden ? '🙈' : '👁️';
+            eyeBtn.style.opacity = isHidden ? '0.2' : '0.45';
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
         }
 
         const norm = (str) => str.toLowerCase().replace(/ё/g, 'е').trim();
 
         const emotions = [
-            { 
-                name: 'звезда1', 
-                words: [
-                    'одна звезда', 'одну звезду', 'одной звезды', 'одной звезде', 'одной звездой',
-                    'одна звездочка', 'одну звездочку', 'одной звездочки',
-                    '1 звезда', '1 звезду', '1 звезды', '1 звездочка', '1 звездочку'
-                ] 
-            },
-            { 
-                name: 'звезда5', 
-                words: [
-                    'пять звезд', 'пяти звезд', 'пятью звездами', 'пяти звездам', 'о пяти звездах',
-                    'пять звездочек', 'пяти звездочек',
-                    '5 звезд', '5 звездочек', '5 звезды'
-                ] 
-            },
+            { name: 'звезда1', words: ['одна звезда', 'одну звезду', 'одной звезды', 'одной звезде', 'одной звездой', 'одна звездочка', 'одну звездочку', 'одной звездочки', '1 звезда', '1 звезду', '1 звезды', '1 звездочка', '1 звездочку'] },
+            { name: 'звезда5', words: ['пять звезд', 'пяти звезд', 'пятью звездами', 'пяти звездам', 'о пяти звездах', 'пять звездочек', 'пяти звездочек', '5 звезд', '5 звездочек', '5 звезды'] },
             { name: 'омежка', words: ['омежка', 'омежку', 'омежки', 'омега'] },
             { name: 'дылда', words: ['дылда', 'дылду', 'дылды', 'дылдой'] },
             { name: 'чмо', words: ['чмо', 'чмоня', 'чмошник', 'чмошница'] },
@@ -254,7 +307,6 @@
             { name: 'растерянность', words: ['ох', 'ой', 'ай', 'упс', 'блинчики', 'вот блин', 'ой-ой', 'потерялась', 'потерялся', 'забыла', 'забыл', 'куда'] },
             { name: 'веселый', words: ['да', 'круто', 'о', 'хаха', 'ахаха', 'хихи', 'смешно', 'прикол', 'лол', 'кек', 'забавно', 'ржака', 'угар', 'весело', 'класс', 'вообще'] }
         ];
-
         let resetTimer, glitchTimer;
         let currentEmo = 'обычное';
 
@@ -358,8 +410,6 @@
                     const relX = touch ? (touch.clientX - rect.left) : rect.width / 2;
                     const relY = touch ? (touch.clientY - rect.top) : rect.height / 2;
                     triggerBonk(relX, relY);
-                } else {
-                    toggleControls(true);
                 }
             } else {
                 currentEmo = 'обычное';
@@ -470,7 +520,7 @@
                     recognition.start();
                     startBtn.innerText = "Слушаю...";
                     startBtn.style.background = "#2ed573";
-                } catch(e) {}
+                } catch (e) {}
             };
         }
     </script>
