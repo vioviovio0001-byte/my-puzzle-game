@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>PNGTuber Final</title>
+    <title>PNGTuber New Year</title>
     <style>
         * {
             -webkit-tap-highlight-color: transparent;
@@ -24,6 +24,100 @@
             touch-action: none;
             transition: background-color 0.2s ease;
         }
+
+        #garlands-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        #garlands-layer.hidden { display: none; }
+
+        .garland-item {
+            position: absolute;
+            width: 280px;
+            height: 50px;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            pointer-events: none;
+            border-radius: 12px;
+            transform-origin: center center;
+        }
+        .garland-wire {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 28px;
+            pointer-events: none;
+        }
+        .bulb {
+            width: 13px;
+            height: 19px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            margin-top: 13px;
+            position: relative;
+            animation: bulb-glow 1.4s infinite alternate;
+        }
+        .bulb::before {
+            content: '';
+            position: absolute;
+            top: -4px; left: 4px;
+            width: 5px; height: 5px;
+            background: #222;
+            border-radius: 2px;
+        }
+        .bulb:nth-child(4n+1) { background: #ff4757; box-shadow: 0 0 14px #ff4757; animation-delay: 0s; }
+        .bulb:nth-child(4n+2) { background: #ffa502; box-shadow: 0 0 14px #ffa502; animation-delay: 0.35s; }
+        .bulb:nth-child(4n+3) { background: #2ed573; box-shadow: 0 0 14px #2ed573; animation-delay: 0.7s; }
+        .bulb:nth-child(4n+4) { background: #1e90ff; box-shadow: 0 0 14px #1e90ff; animation-delay: 1.05s; }
+
+        @keyframes bulb-glow {
+            0% { opacity: 0.35; transform: scale(0.92); filter: brightness(0.7); }
+            100% { opacity: 1; transform: scale(1.08); filter: brightness(1.3); }
+        }
+
+        #hat-img {
+            position: absolute;
+            top: -10px;
+            left: 80px;
+            width: 160px;
+            height: auto;
+            z-index: 20;
+            pointer-events: none;
+            transform-origin: center center;
+        }
+        #hat-img.hidden { display: none; }
+
+        body.edit-decor .garland-item,
+        body.edit-decor #hat-img {
+            pointer-events: auto;
+            outline: 2px dashed #ffd166;
+            background: rgba(255, 209, 102, 0.14);
+            cursor: grab;
+        }
+        body.edit-decor #stage {
+            pointer-events: none;
+        }
+
+        #snow-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 15;
+            overflow: hidden;
+        }
+        .snowflake {
+            position: absolute;
+            top: -20px;
+            color: white;
+            opacity: 0.8;
+            animation: snowfall linear forwards;
+        }
+        @keyframes snowfall {
+            to { transform: translateY(105vh) rotate(360deg); }
+        }
         #stage-wrapper {
             position: relative;
             width: 320px;
@@ -31,6 +125,7 @@
             margin-bottom: 40px;
             perspective: 600px;
             transition: all 0.25s ease;
+            z-index: 10;
         }
         #stage {
             position: relative;
@@ -40,13 +135,18 @@
             border-radius: 20px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.4);
             background: transparent;
-            overflow: hidden;
+            overflow: visible;
             transition: transform 0.1s ease-out;
             cursor: pointer;
             box-sizing: border-box;
         }
 
         @media (orientation: landscape) {
+            #garlands-layer,
+            #hat-img,
+            #controls:not(.force-show) {
+                display: none !important;
+            }
             #stage-wrapper {
                 width: 100vw;
                 height: 100vh;
@@ -60,6 +160,7 @@
             }
             .face-layer {
                 object-fit: contain;
+                border-radius: 0 !important;
             }
             #stars-banner {
                 top: 16px;
@@ -69,7 +170,6 @@
                 bottom: 15px;
             }
         }
-
         @keyframes bonk-shake {
             0% { transform: translate(0, 0) rotate(0deg) scale(0.92); }
             25% { transform: translate(-10px, 6px) rotate(-5deg) scale(0.94); }
@@ -79,6 +179,17 @@
         }
         #stage.bonk {
             animation: bonk-shake 0.35s ease-out;
+        }
+
+        @keyframes drink-wobble {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1.03); }
+            25% { transform: translate(-4px, -3px) rotate(-3deg) scale(1.02); }
+            50% { transform: translate(4px, 2px) rotate(3deg) scale(1.01); }
+            75% { transform: translate(-2px, -1px) rotate(-1.5deg) scale(1.005); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+        }
+        #stage.drink-shake {
+            animation: drink-wobble 0.28s ease-out;
         }
 
         #stars-banner {
@@ -119,6 +230,7 @@
             object-fit: cover;
             display: none;
             pointer-events: none;
+            border-radius: 14px;
         }
         .face-layer.active { display: block; }
 
@@ -148,20 +260,29 @@
 
         #controls {
             position: fixed;
-            bottom: 65px;
+            bottom: 45px;
             background: rgba(0, 0, 0, 0.85);
             color: white;
             padding: 10px;
             border-radius: 15px;
             text-align: center;
-            width: 90%;
-            max-width: 400px;
+            width: 94%;
+            max-width: 460px;
             z-index: 99;
         }
         #controls.hidden { display: none; }
-        .btn-row { display: flex; gap: 8px; }
+        .btn-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+        #edit-toolbar {
+            display: none;
+            gap: 6px;
+            margin-top: 7px;
+            justify-content: center;
+        }
+        body.edit-decor #edit-toolbar {
+            display: flex;
+        }
         button {
-            padding: 10px 12px;
+            padding: 9px 8px;
             font-size: 13px;
             border: none;
             border-radius: 8px;
@@ -169,10 +290,10 @@
             font-weight: bold;
             cursor: pointer;
         }
-        #start-btn { background: #ff4757; flex: 2; }
+        #start-btn { background: #ff4757; flex: 2; min-width: 85px; }
         #bg-label {
             background: #3742fa;
-            padding: 10px 12px;
+            padding: 9px 8px;
             border-radius: 8px;
             font-weight: bold;
             font-size: 13px;
@@ -188,12 +309,28 @@
             opacity: 0;
             position: absolute;
         }
-        #fs-btn { background: #ffa502; color: #1e272e; flex: 0.6; }
+        #drink-btn {
+            background: #2ed573;
+            color: #1e272e;
+            flex: 0.5;
+            transition: transform 0.08s;
+        }
+        #drink-btn:active {
+            transform: scale(0.88);
+        }
+        .icon-btn { background: #2f3542; border: 1px solid rgba(255,255,255,0.2); flex: 0.4; }
+        .icon-btn.active { background: #ff9f1c; color: #1e272e; border-color: #ff9f1c; }
+        #add-garland-btn { background: #2ed573; color: #1e272e; flex: 1; }
+        #clear-garland-btn { background: #ff4757; flex: 1; }
+        #fs-btn { background: #ffa502; color: #1e272e; flex: 0.4; }
         #subtitles { margin-top: 6px; font-size: 12px; color: #dfe4ea; }
         #debug-emo { margin-top: 3px; font-size: 11px; color: #2ed573; font-weight: bold; }
     </style>
 </head>
 <body>
+
+    <div id="garlands-layer"></div>
+    <div id="snow-container"></div>
     <button id="eye-toggle-btn" onclick="toggleControls()" title="Показать/спрятать меню">👁️</button>
 
     <div id="stage-wrapper">
@@ -204,6 +341,9 @@
             <img id="img-моргание" class="face-layer" src="моргание.png">
             <img id="img-погладить" class="face-layer" src="погладить.png">
             <img id="img-щелбан" class="face-layer" src="щелбан.png">
+            <img id="img-пьяный1" class="face-layer" src="пьяный1.png">
+            <img id="img-пьяный2" class="face-layer" src="пьяный2.png">
+            <img id="img-пьяный3" class="face-layer" src="пьяный3.png">
             <img id="img-омежка" class="face-layer" src="омежка.png">
             <img id="img-дылда" class="face-layer" src="дылда.png">
             <img id="img-чмо" class="face-layer" src="чмо.png">
@@ -228,22 +368,32 @@
             <img id="img-звезда1" class="face-layer" src="звезда1.png">
             <img id="img-звезда5" class="face-layer" src="звезда5.png">
             <img id="img-глитч" class="face-layer" src="глитч.png">
+
+            <img id="hat-img" src="шапка.png" onerror="this.style.opacity='0'">
         </div>
     </div>
 
     <div id="controls">
         <div class="btn-row">
-            <button id="start-btn" onclick="startListening()">Включить микрофон</button>
+            <button id="start-btn" onclick="startListening()">Микрофон</button>
             <label id="bg-label">
                 🎨 Фон
                 <input type="color" id="bg-picker" value="#2f3542" oninput="setBgColor(this.value)">
             </label>
+            <button id="drink-btn" onclick="tapDrink()" title="Налить шампанского (жми чаще!)">🍾</button>
+            <button id="hat-btn" class="icon-btn active" onclick="toggleDecor('hat')" title="Шапочка">🎅</button>
+            <button id="garland-btn" class="icon-btn active" onclick="toggleDecor('garland')" title="Гирлянды">💡</button>
+            <button id="snow-btn" class="icon-btn active" onclick="toggleSnow()" title="Снег">❄️</button>
+            <button id="edit-btn" class="icon-btn" onclick="toggleEditMode()" title="Настроить декор">🖐️</button>
             <button id="fs-btn" onclick="toggleFullScreen()" title="На весь экран">⛶</button>
         </div>
-        <div id="subtitles">Готов! Скажи «пять звёзд» или «одна звезда»</div>
+        <div id="edit-toolbar">
+            <button id="add-garland-btn" onclick="addGarland()">+💡 Добавить гирлянду</button>
+            <button id="clear-garland-btn" onclick="clearGarlands()">🗑️ Очистить</button>
+        </div>
+        <div id="subtitles">Жми 🍾 чтобы угостить шампанским!</div>
         <div id="debug-emo"></div>
     </div>
-
     <script>
         const wrapper = document.getElementById('stage-wrapper');
         const stage = document.getElementById('stage');
@@ -254,6 +404,178 @@
         const debugEmo = document.getElementById('debug-emo');
         const startBtn = document.getElementById('start-btn');
         const bgPicker = document.getElementById('bg-picker');
+        const snowContainer = document.getElementById('snow-container');
+        const snowBtn = document.getElementById('snow-btn');
+        const hatImg = document.getElementById('hat-img');
+        const garlandsLayer = document.getElementById('garlands-layer');
+        const hatBtn = document.getElementById('hat-btn');
+        const garlandBtn = document.getElementById('garland-btn');
+        const editBtn = document.getElementById('edit-btn');
+
+        let snowEnabled = true;
+        let editMode = false;
+
+        function toggleSnow() {
+            snowEnabled = !snowEnabled;
+            snowBtn.classList.toggle('active', snowEnabled);
+            if (!snowEnabled) snowContainer.innerHTML = '';
+        }
+
+        function toggleDecor(type) {
+            if (type === 'hat') {
+                const isHidden = hatImg.classList.toggle('hidden');
+                hatBtn.classList.toggle('active', !isHidden);
+            } else if (type === 'garland') {
+                const isHidden = garlandsLayer.classList.toggle('hidden');
+                garlandBtn.classList.toggle('active', !isHidden);
+            }
+        }
+
+        function toggleEditMode() {
+            editMode = !editMode;
+            document.body.classList.toggle('edit-decor', editMode);
+            editBtn.classList.toggle('active', editMode);
+            debugEmo.innerText = editMode ? "1 палец — двигать, 2 пальца — крутить/масштаб 🖐️" : "";
+        }
+
+        function makeInteractive(el, onSave) {
+            let state = {
+                x: parseFloat(el.dataset.x || 0),
+                y: parseFloat(el.dataset.y || 0),
+                angle: parseFloat(el.dataset.angle || 0),
+                scale: parseFloat(el.dataset.scale || 1)
+            };
+
+            function applyTransform() {
+                el.style.left = state.x + 'px';
+                el.style.top = state.y + 'px';
+                el.style.transform = `rotate(${state.angle}deg) scale(${state.scale})`;
+            }
+            applyTransform();
+
+            let mode = null;
+            let startX = 0, startY = 0, origX = 0, origY = 0;
+            let startAngle = 0, origAngle = 0, startDist = 0, origScale = 1;
+
+            const getDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+            const getAng = (t1, t2) => Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * 180 / Math.PI;
+
+            el.addEventListener('touchstart', (e) => {
+                if (!editMode) return;
+                e.stopPropagation();
+                e.preventDefault();
+                if (e.touches.length === 1) {
+                    mode = 'drag';
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    origX = state.x;
+                    origY = state.y;
+                } else if (e.touches.length === 2) {
+                    mode = 'pinch';
+                    startDist = getDist(e.touches[0], e.touches[1]);
+                    startAngle = getAng(e.touches[0], e.touches[1]);
+                    origScale = state.scale;
+                    origAngle = state.angle;
+                }
+            });
+
+            el.addEventListener('touchmove', (e) => {
+                if (!editMode || !mode) return;
+                e.stopPropagation();
+                e.preventDefault();
+                if (mode === 'drag' && e.touches.length === 1) {
+                    state.x = origX + (e.touches[0].clientX - startX);
+                    state.y = origY + (e.touches[0].clientY - startY);
+                    applyTransform();
+                } else if (e.touches.length === 2) {
+                    mode = 'pinch';
+                    const curDist = getDist(e.touches[0], e.touches[1]);
+                    const curAngle = getAng(e.touches[0], e.touches[1]);
+                    state.scale = Math.max(0.4, Math.min(2.5, origScale * (curDist / startDist)));
+                    state.angle = origAngle + (curAngle - startAngle);
+                    applyTransform();
+                }
+            });
+
+            el.addEventListener('touchend', () => {
+                if (!mode) return;
+                mode = null;
+                el.dataset.x = state.x;
+                el.dataset.y = state.y;
+                el.dataset.angle = state.angle;
+                el.dataset.scale = state.scale;
+                if (onSave) onSave(state);
+            });
+        }
+
+        const savedHat = JSON.parse(localStorage.getItem('pngtuber_hat_v2') || '{"x":80,"y":-10,"angle":0,"scale":1}');
+        hatImg.dataset.x = savedHat.x;
+        hatImg.dataset.y = savedHat.y;
+        hatImg.dataset.angle = savedHat.angle;
+        hatImg.dataset.scale = savedHat.scale;
+        makeInteractive(hatImg, (st) => localStorage.setItem('pngtuber_hat_v2', JSON.stringify(st)));
+
+        function saveAllGarlands() {
+            const list = [];
+            document.querySelectorAll('.garland-item').forEach(g => {
+                list.push({
+                    x: parseFloat(g.dataset.x || 0),
+                    y: parseFloat(g.dataset.y || 0),
+                    angle: parseFloat(g.dataset.angle || 0),
+                    scale: parseFloat(g.dataset.scale || 1)
+                });
+            });
+            localStorage.setItem('pngtuber_garlands_list', JSON.stringify(list));
+        }
+
+        function createGarlandElement(data) {
+            const g = document.createElement('div');
+            g.className = 'garland-item';
+            g.dataset.x = data.x;
+            g.dataset.y = data.y;
+            g.dataset.angle = data.angle;
+            g.dataset.scale = data.scale;
+            g.innerHTML = `
+                <svg class="garland-wire" viewBox="0 0 280 28" preserveAspectRatio="none">
+                    <path d="M0,4 Q70,26 140,7 T280,9" fill="none" stroke="#1e272e" stroke-width="3"/>
+                </svg>
+                <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+                <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+            `;
+            garlandsLayer.appendChild(g);
+            makeInteractive(g, saveAllGarlands);
+        }
+
+        window.addGarland = function() {
+            const offset = (document.querySelectorAll('.garland-item').length % 5) * 28;
+            createGarlandElement({ x: 30 + offset, y: 35 + offset, angle: 0, scale: 1 });
+            saveAllGarlands();
+        };
+
+        window.clearGarlands = function() {
+            garlandsLayer.innerHTML = '';
+            saveAllGarlands();
+        };
+
+        const savedGarlands = JSON.parse(localStorage.getItem('pngtuber_garlands_list') || 'null');
+        if (savedGarlands && savedGarlands.length > 0) {
+            savedGarlands.forEach(item => createGarlandElement(item));
+        } else if (savedGarlands === null) {
+            createGarlandElement({ x: 35, y: 25, angle: 0, scale: 1 });
+            saveAllGarlands();
+        }
+        setInterval(() => {
+            if (!snowEnabled) return;
+            const flake = document.createElement('div');
+            flake.className = 'snowflake';
+            flake.innerText = Math.random() > 0.3 ? '❄️' : '✨';
+            flake.style.left = Math.random() * 100 + 'vw';
+            flake.style.fontSize = (Math.random() * 12 + 10) + 'px';
+            const duration = Math.random() * 4 + 4;
+            flake.style.animationDuration = duration + 's';
+            snowContainer.appendChild(flake);
+            setTimeout(() => flake.remove(), duration * 1000);
+        }, 450);
 
         const savedBg = localStorage.getItem('pngtuber_bg');
         if (savedBg) {
@@ -268,6 +590,7 @@
 
         function toggleControls() {
             const isHidden = controls.classList.toggle('hidden');
+            controls.classList.toggle('force-show', !isHidden);
             eyeBtn.innerText = isHidden ? '🙈' : '👁️';
             eyeBtn.style.opacity = isHidden ? '0.2' : '0.45';
         }
@@ -283,6 +606,7 @@
         const norm = (str) => str.toLowerCase().replace(/ё/g, 'е').trim();
 
         const emotions = [
+            { name: 'новыйгод', words: ['новый год', 'новым годом', 'нового года', 'новому году', 'снег', 'снежок', 'елка', 'елочка', 'мандарины', 'мандарин', 'подарок', 'подарки', 'праздник', 'с праздником', 'дед мороз', 'снегурочка', 'шампанское', 'гирлянда', 'салют', 'чудо', 'желание'] },
             { name: 'звезда1', words: ['одна звезда', 'одну звезду', 'одной звезды', 'одной звезде', 'одной звездой', 'одна звездочка', 'одну звездочку', 'одной звездочки', '1 звезда', '1 звезду', '1 звезды', '1 звездочка', '1 звездочку'] },
             { name: 'звезда5', words: ['пять звезд', 'пяти звезд', 'пятью звездами', 'пяти звездам', 'о пяти звездах', 'пять звездочек', 'пяти звездочек', '5 звезд', '5 звездочек', '5 звезды'] },
             { name: 'омежка', words: ['омежка', 'омежку', 'омежки', 'омега'] },
@@ -307,8 +631,10 @@
             { name: 'растерянность', words: ['ох', 'ой', 'ай', 'упс', 'блинчики', 'вот блин', 'ой-ой', 'потерялась', 'потерялся', 'забыла', 'забыл', 'куда'] },
             { name: 'веселый', words: ['да', 'круто', 'о', 'хаха', 'ахаха', 'хихи', 'смешно', 'прикол', 'лол', 'кек', 'забавно', 'ржака', 'угар', 'весело', 'класс', 'вообще'] }
         ];
-        let resetTimer, glitchTimer;
+
+        let resetTimer, glitchTimer, soberTimer;
         let currentEmo = 'обычное';
+        let drinkTaps = 0;
 
         function setLayer(layerName) {
             document.querySelectorAll('.face-layer').forEach(img => img.classList.remove('active'));
@@ -326,6 +652,60 @@
             setTimeout(() => el.remove(), 1100);
         }
 
+        function updateDrunkState() {
+            clearTimeout(resetTimer);
+            clearTimeout(glitchTimer);
+            starsBanner.classList.remove('show');
+
+            if (drinkTaps <= 0) {
+                drinkTaps = 0;
+                currentEmo = 'обычное';
+                setLayer('обычное');
+                debugEmo.innerText = "";
+                return;
+            }
+
+            let level = 1;
+            if (drinkTaps >= 11) level = 3;
+            else if (drinkTaps >= 6) level = 2;
+
+            currentEmo = 'пьяный' + level;
+            setLayer(currentEmo);
+            debugEmo.innerText = `Опьянение: стадия ${level} из 3 (${drinkTaps} глотков) 🍾`;
+
+            clearTimeout(soberTimer);
+            soberTimer = setTimeout(() => {
+                if (drinkTaps > 10) drinkTaps = 10;
+                else if (drinkTaps > 5) drinkTaps = 5;
+                else drinkTaps = 0;
+                updateDrunkState();
+            }, 2000);
+        }
+
+        window.tapDrink = function() {
+            if (drinkTaps < 15) drinkTaps++;
+            const rect = stage.getBoundingClientRect();
+            spawnEffect(Math.random() * (rect.width - 40) + 10, Math.random() * 40 + 40, Math.random() > 0.4 ? '🍾' : '🥂');
+
+            stage.classList.remove('drink-shake', 'bonk');
+            void stage.offsetWidth;
+            stage.classList.add('drink-shake');
+
+            updateDrunkState();
+        };
+        function triggerNewYearBurst() {
+            const rect = stage.getBoundingClientRect();
+            const emojis = ['🎄', '🎁', '🎉', '❄️', '🥂', '✨'];
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    const rx = Math.random() * (rect.width - 30);
+                    const ry = Math.random() * (rect.height - 40) + 20;
+                    const em = emojis[Math.floor(Math.random() * emojis.length)];
+                    spawnEffect(rx, ry, em);
+                }, i * 110);
+            }
+        }
+
         let isTouching = false;
         let hasDragged = false;
         let lastHeartTime = 0;
@@ -340,7 +720,7 @@
             setLayer('щелбан');
             debugEmo.innerText = "Режим: Щелбан! 💢";
 
-            stage.classList.remove('bonk');
+            stage.classList.remove('bonk', 'drink-shake');
             void stage.offsetWidth;
             stage.classList.add('bonk');
 
@@ -348,9 +728,13 @@
 
             resetTimer = setTimeout(() => {
                 stage.classList.remove('bonk');
-                currentEmo = 'обычное';
-                setLayer('обычное');
-                debugEmo.innerText = "";
+                if (drinkTaps > 0) {
+                    updateDrunkState();
+                } else {
+                    currentEmo = 'обычное';
+                    setLayer('обычное');
+                    debugEmo.innerText = "";
+                }
             }, 1800);
         }
 
@@ -377,12 +761,13 @@
         }
 
         stage.addEventListener('touchstart', () => {
+            if (editMode) return;
             isTouching = true;
             hasDragged = false;
         });
 
         stage.addEventListener('touchmove', (e) => {
-            if (!isTouching) return;
+            if (!isTouching || editMode) return;
             hasDragged = true;
             tapCount = 0;
             clearTimeout(resetTimer);
@@ -392,6 +777,7 @@
         });
 
         stage.addEventListener('touchend', (e) => {
+            if (editMode) return;
             isTouching = false;
             stage.style.transform = '';
 
@@ -412,9 +798,13 @@
                     triggerBonk(relX, relY);
                 }
             } else {
-                currentEmo = 'обычное';
-                setLayer('обычное');
-                debugEmo.innerText = "";
+                if (drinkTaps > 0) {
+                    updateDrunkState();
+                } else {
+                    currentEmo = 'обычное';
+                    setLayer('обычное');
+                    debugEmo.innerText = "";
+                }
             }
         });
 
@@ -423,6 +813,18 @@
             clearTimeout(resetTimer);
             clearTimeout(glitchTimer);
             starsBanner.classList.remove('show');
+
+            if (emoName === 'новыйгод') {
+                currentEmo = 'восторженный';
+                setLayer('восторженный');
+                debugEmo.innerText = "С Новым годом! 🎄✨";
+                triggerNewYearBurst();
+                resetTimer = setTimeout(() => {
+                    if (drinkTaps > 0) updateDrunkState();
+                    else { currentEmo = 'обычное'; setLayer('обычное'); debugEmo.innerText = ""; }
+                }, 3000);
+                return;
+            }
 
             if (emoName === 'звезда1') {
                 currentEmo = 'глитч';
@@ -433,9 +835,8 @@
                     setLayer('звезда1');
                     debugEmo.innerText = "Эмоция: звезда1";
                     resetTimer = setTimeout(() => {
-                        currentEmo = 'обычное';
-                        setLayer('обычное');
-                        debugEmo.innerText = "";
+                        if (drinkTaps > 0) updateDrunkState();
+                        else { currentEmo = 'обычное'; setLayer('обычное'); debugEmo.innerText = ""; }
                     }, 2500);
                 }, 400);
                 return;
@@ -451,19 +852,23 @@
             }
 
             resetTimer = setTimeout(() => {
-                currentEmo = 'обычное';
-                setLayer('обычное');
                 starsBanner.classList.remove('show');
-                debugEmo.innerText = "";
+                if (drinkTaps > 0) {
+                    updateDrunkState();
+                } else {
+                    currentEmo = 'обычное';
+                    setLayer('обычное');
+                    debugEmo.innerText = "";
+                }
             }, 2800);
         }
 
         function startBlinking() {
             setTimeout(() => {
-                if (currentEmo === 'обычное' && !isTouching) {
+                if (currentEmo === 'обычное' && !isTouching && drinkTaps === 0) {
                     setLayer('моргание');
                     setTimeout(() => {
-                        if (currentEmo === 'обычное' && !isTouching) setLayer('обычное');
+                        if (currentEmo === 'обычное' && !isTouching && drinkTaps === 0) setLayer('обычное');
                     }, 150);
                 }
                 startBlinking();
